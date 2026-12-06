@@ -143,3 +143,20 @@ button:hover, .button:hover { border-color: var(--muted); }
 .settings .actions { align-items: center; margin-top: 8px; }
 .key-row { display: flex; gap: 8px; margin: 8px 0; }
 .key-row input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; }
+
+/* Mangas avec un chapitre sorti et pas encore lu */
+.section { font-size: 0.95rem; margin: 16px 2px 8px; color: var(--muted); font-weight: 600; }
+.section.new { color: var(--accent); }
+.card.behind { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.new-chapter {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+.new-chapter:hover { text-decoration: underline; }
+.up-to-date { color: #2f9e44; }
+.check-releases { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 0.9rem; }
+.check-releases button:disabled { opacity: 0.6; cursor: default; }

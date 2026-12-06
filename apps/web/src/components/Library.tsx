@@ -1,11 +1,13 @@
+import { seriesKey } from "@manga-tracker/core";
 import type { User } from "firebase/auth";
 import { useEffect, useMemo, useState } from "react";
 import { signOutUser } from "../lib/auth";
-import { processInbox } from "../lib/inbox";
-import type { Series } from "../lib/library";
+import { processInbox, processReleases } from "../lib/inbox";
+import { isBehind, knownChapter, type Series } from "../lib/library";
 import { useLibrary } from "../lib/useLibrary";
 import { AddByUrl } from "./AddByUrl";
 import { CaptureSettings } from "./CaptureSettings";
+import { CheckReleases } from "./CheckReleases";
 import { SeriesCard } from "./SeriesCard";
 
 type Sort = "recent" | "title";
@@ -55,8 +57,23 @@ export function Library({ user }: { user: User }) {
   // Range les chapitres envoyés par l'extension / le script Safari.
   useEffect(() => {
     setInboxError(null);
-    return processInbox(user.uid, setInboxError);
+    const stopInbox = processInbox(user.uid, setInboxError);
+    const stopReleases = processReleases(user.uid, setInboxError);
+    return () => {
+      stopInbox();
+      stopReleases();
+    };
   }, [user.uid, tick]);
+
+  // Séries suivies et chapitre connu, lus dans la page par l'extension / le script Safari.
+  const tracked = useMemo(
+    () => JSON.stringify(Object.fromEntries((series ?? []).map((s) => [seriesKey(s), knownChapter(s)]))),
+    [series],
+  );
+  const seriesUrls = useMemo(
+    () => JSON.stringify(Object.fromEntries((series ?? []).map((s) => [seriesKey(s), s.seriesUrl]))),
+    [series],
+  );
 
   const visible = useMemo(() => {
     const q = normalize(search.trim());
@@ -64,6 +81,8 @@ export function Library({ user }: { user: User }) {
       .filter((s) => !q || normalize(`${s.seriesTitle} ${s.site}`).includes(q))
       .sort(sorters[sort]);
   }, [series, search, sort]);
+  const behind = visible.filter(isBehind);
+  const upToDate = visible.filter((s) => !isBehind(s));
 
   return (
     <main className="library">
@@ -75,6 +94,7 @@ export function Library({ user }: { user: User }) {
       </header>
 
       <AddByUrl uid={user.uid} />
+      {series && series.length > 0 && <CheckReleases />}
 
       <div className="toolbar">
         <input type="search" placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -97,13 +117,26 @@ export function Library({ user }: { user: User }) {
           <p className="muted count">
             {visible.length} manga{visible.length > 1 ? "s" : ""}
           </p>
+          {behind.length > 0 && (
+            <>
+              <h2 className="section new">Nouveaux chapitres · {behind.length}</h2>
+              <ul className="list">
+                {behind.map((s) => (
+                  <SeriesCard key={s.id} uid={user.uid} series={s} />
+                ))}
+              </ul>
+              {upToDate.length > 0 && <h2 className="section">Le reste de ta liste</h2>}
+            </>
+          )}
           <ul className="list">
-            {visible.map((s) => (
+            {upToDate.map((s) => (
               <SeriesCard key={s.id} uid={user.uid} series={s} />
             ))}
           </ul>
         </>
       )}
+
+      {series && <div hidden data-tracked-series={tracked} data-series-urls={seriesUrls} />}
 
       <CaptureSettings uid={user.uid} />
     </main>

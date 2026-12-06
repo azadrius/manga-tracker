@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { formatChapter, timeAgo } from "../lib/format";
-import { removeSeries, renameSeries, setChapter, type Series } from "../lib/library";
+import { isBehind, removeSeries, renameSeries, setChapter, type Series } from "../lib/library";
 
 type Mode = "view" | "edit" | "confirmDelete";
 
@@ -53,8 +53,11 @@ export function SeriesCard({ uid, series }: { uid: string; series: Series }) {
     );
   }
 
+  const behind = isBehind(series);
+  const newCount = behind ? series.latestChapter! - series.lastChapter : 0;
+
   return (
-    <li className="card">
+    <li className={behind ? "card behind" : "card"}>
       <div className="card-main">
         <a className="title" href={series.seriesUrl} target="_blank" rel="noreferrer">
           {series.seriesTitle}
@@ -62,7 +65,14 @@ export function SeriesCard({ uid, series }: { uid: string; series: Series }) {
         <div className="meta">
           <span className="site">{series.site}</span>
           <span>{timeAgo(series.updatedAt)}</span>
+          {series.latestChapter !== undefined && !behind && <span className="up-to-date">à jour</span>}
         </div>
+        {behind && (
+          <a className="new-chapter" href={series.latestChapterUrl} target="_blank" rel="noreferrer">
+            {Number.isInteger(newCount) && newCount > 1 ? `${newCount} nouveaux chapitres` : "Nouveau chapitre"} · ch.{" "}
+            {formatChapter(series.latestChapter!)} dispo
+          </a>
+        )}
       </div>
       <div className="card-side">
         <span className="chapter">Ch. {formatChapter(series.lastChapter)}</span>

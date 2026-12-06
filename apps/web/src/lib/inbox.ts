@@ -1,7 +1,7 @@
 import type { ChapterCapture } from "@manga-tracker/core";
 import { collection, deleteDoc, onSnapshot } from "firebase/firestore";
 import { db } from "./firebase";
-import { recordChapter } from "./library";
+import { recordChapter, recordRelease } from "./library";
 
 /**
  * Range dans la liste les chapitres déposés par l'extension / le script Safari,
@@ -28,6 +28,33 @@ export function processInbox(uid: string, onError: (e: Error) => void) {
           chapterUrl: data.chapterUrl,
         };
         recordChapter(uid, capture)
+          .then(() => deleteDoc(d.ref))
+          .catch(onError)
+          .finally(() => inFlight.delete(d.id));
+      }
+    },
+    onError,
+  );
+}
+
+/**
+ * Même principe pour les chapitres sortis (users/{uid}/releases) : reportés sur la série, puis supprimés.
+ */
+export function processReleases(uid: string, onError: (e: Error) => void) {
+  const releases = collection(db, "users", uid, "releases");
+  return onSnapshot(
+    releases,
+    (snap) => {
+      for (const d of snap.docs) {
+        if (inFlight.has(d.id) || d.metadata.hasPendingWrites) continue;
+        inFlight.add(d.id);
+        const data = d.data();
+        recordRelease(uid, {
+          site: data.site,
+          seriesSlug: data.seriesSlug,
+          chapter: data.chapter,
+          chapterUrl: data.chapterUrl,
+        })
           .then(() => deleteDoc(d.ref))
           .catch(onError)
           .finally(() => inFlight.delete(d.id));

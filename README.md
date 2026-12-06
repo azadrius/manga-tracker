@@ -23,6 +23,10 @@ La liste est synchronisée via ton compte Google.
   (`…/chapter-12`, `…/chapitre/12`, `…-chapter-12/`).
 - **Règle de progression** : un chapitre n'est enregistré que s'il est plus élevé que celui déjà noté.
   Relire un ancien chapitre ne fait donc pas reculer la progression (correction manuelle possible dans l'appli).
+- **Nouveaux chapitres** : l'extension et le script Safari lisent les liens de chapitres des pages visitées
+  (accueil d'un site, page d'une série) et signalent les sorties des mangas suivis dans `users/{uid}/releases`.
+  Sur Chrome, le bouton *Vérifier les nouveautés* ouvre chaque page de série dans une fenêtre réduite.
+  Voir [docs/enregistrement-automatique.md](docs/enregistrement-automatique.md#nouveaux-chapitres-sortis).
 - **Appli web** (`apps/web`) : React + Vite, installable sur l'écran d'accueil de l'iPhone
   (Safari → Partager → *Sur l'écran d'accueil*), fonctionne hors ligne grâce au cache Firestore.
 
