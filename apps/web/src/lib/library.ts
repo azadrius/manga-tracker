@@ -1,4 +1,4 @@
-import type { ChapterCapture } from "@manga-tracker/core";
+import type { ChapterCapture, Release } from "@manga-tracker/core";
 import { seriesKey } from "@manga-tracker/core";
 import {
   collection,
@@ -21,6 +21,10 @@ export interface Series {
   seriesUrl: string;
   lastChapter: number;
   lastChapterUrl: string;
+  /** Plus haut chapitre sorti repéré par l'extension / le script Safari (absent tant qu'on n'en a vu aucun). */
+  latestChapter?: number;
+  latestChapterUrl?: string;
+  latestSeenAt?: Timestamp | null;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 }
@@ -63,6 +67,28 @@ export async function recordChapter(uid: string, capture: ChapterCapture): Promi
       return "advanced";
     }
     return "unchanged";
+  });
+}
+
+/** Un nouveau chapitre est sorti et pas encore lu. */
+export function isBehind(s: Pick<Series, "lastChapter" | "latestChapter">): boolean {
+  return s.latestChapter !== undefined && s.latestChapter > s.lastChapter;
+}
+
+/** Plus haut chapitre connu (lu ou sorti) : publié pour l'extension, qui ne signale que ce qui le dépasse. */
+export function knownChapter(s: Pick<Series, "lastChapter" | "latestChapter">): number {
+  return Math.max(s.lastChapter, s.latestChapter ?? -1);
+}
+
+/** Reporte un chapitre sorti sur la série, s'il est plus récent que celui connu. Sans effet si la série a été supprimée. */
+export async function recordRelease(uid: string, release: Release): Promise<void> {
+  const ref = doc(seriesCollection(uid), seriesKey(release));
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const latest = snap.data().latestChapter as number | undefined;
+    if (latest !== undefined && release.chapter <= latest) return;
+    tx.update(ref, { latestChapter: release.chapter, latestChapterUrl: release.chapterUrl, latestSeenAt: serverTimestamp() });
   });
 }
 

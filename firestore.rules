@@ -4,6 +4,9 @@ rules_version = '2';
 // users/{uid}/inbox/{id}      : captures envoyées par l'extension Chrome / le script Safari avec une
 //                               « clé de capture ». Elles ne peuvent qu'y déposer des captures ;
 //                               l'appli web les range dans la liste puis les supprime.
+// users/{uid}/releases/{id}  : derniers chapitres sortis, repérés par l'extension / le script Safari dans
+//                               les pages visitées (même clé de capture). L'appli web les reporte sur la
+//                               série (latestChapter) puis les supprime.
 // users/{uid}/private/capture : la clé de capture en cours (générée depuis l'appli web).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,6 +18,11 @@ service cloud.firestore {
     match /users/{uid}/inbox/{captureId} {
       allow read, delete: if isOwner(uid);
       allow create: if hasCaptureKey(uid, request.resource.data) && isValidCapture(request.resource.data);
+    }
+
+    match /users/{uid}/releases/{releaseId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if hasCaptureKey(uid, request.resource.data) && isValidRelease(request.resource.data);
     }
 
     match /users/{uid}/private/{docId} {
@@ -42,7 +50,18 @@ service cloud.firestore {
         && isShortString(d.seriesTitle, 300)
         && isShortString(d.seriesUrl, 2000)
         && isShortString(d.lastChapterUrl, 2000)
-        && d.lastChapter is number && d.lastChapter >= 0;
+        && d.lastChapter is number && d.lastChapter >= 0
+        && (!('latestChapter' in d) || (d.latestChapter is number && d.latestChapter >= 0))
+        && (!('latestChapterUrl' in d) || isShortString(d.latestChapterUrl, 2000));
+    }
+
+    function isValidRelease(d) {
+      return d.keys().hasOnly(['site', 'seriesSlug', 'chapter', 'chapterUrl', 'seenAt', 'captureKey'])
+        && isShortString(d.site, 200)
+        && isShortString(d.seriesSlug, 300)
+        && isShortString(d.chapterUrl, 2000)
+        && d.chapter is number && d.chapter >= 0 && d.chapter < 100000
+        && d.seenAt is timestamp;
     }
 
     function isValidCapture(d) {

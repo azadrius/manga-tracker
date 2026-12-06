@@ -58,3 +58,23 @@ Le script se met à jour tout seul quand une nouvelle version est publiée.
 L'extension (ou le script Safari) dépose chaque chapitre détecté dans une « boîte de réception » de ta base Firebase.
 Dès que l'appli est ouverte (sur n'importe quel appareil), elle range ces chapitres dans ta liste
 en gardant le plus élevé, puis vide la boîte. Relire un ancien chapitre ne fait donc jamais reculer ta progression.
+
+## Nouveaux chapitres sortis
+
+L'appli met en avant, en haut de ta liste (« Nouveaux chapitres »), les mangas dont un chapitre plus récent
+que ton dernier lu est sorti.
+
+Asura Scans, Manhuaus et la plupart des sites sont protégés par Cloudflare, qui bloque les vérifications
+automatiques : ni l'appli ni un serveur ne peuvent interroger les sites. Ce sont donc tes navigateurs qui
+repèrent les sorties, dans les pages que tu ouvres :
+
+- **Automatiquement, en lisant** : sur l'accueil d'un site (liste des dernières sorties), la page d'une série,
+  ou le menu des chapitres d'une page de lecture, l'extension et le script Safari repèrent le plus haut
+  chapitre de chaque manga de ta liste et le signalent (users/{uid}/releases, avec la même clé de capture).
+- **Bouton « Vérifier les nouveautés »** (Chrome sur PC, extension installée) : l'extension ouvre la page de
+  chaque série dans une fenêtre réduite, quelques secondes chacune, puis la referme. Le résultat est
+  synchronisé : tu le retrouves aussi sur ton iPhone. Ce bouton n'existe pas sur Safari iPhone/iPad, où un
+  script ne peut pas ouvrir ni fermer d'onglets.
+
+Pour savoir quels mangas surveiller, l'extension et le script copient ta liste à chaque ouverture de l'appli :
+ouvre-la une fois après avoir ajouté un manga.
